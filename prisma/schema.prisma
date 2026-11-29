@@ -1,0 +1,51 @@
+// Prisma schema for the Square Foot Garden Planner
+// Vegetable reference data (spacing, planting windows) lives in src/lib/vegetables.ts,
+// not the database — it's static domain data, not user data.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Single row holding the gardener's frost dates, used to translate the
+// generic SFG planting windows into actual calendar dates.
+model Settings {
+  id             String    @id @default("singleton")
+  lastFrostDate  DateTime?
+  firstFrostDate DateTime?
+  updatedAt      DateTime  @updatedAt
+}
+
+model Bed {
+  id        String    @id @default(cuid())
+  name      String
+  order     Int       @default(0)
+  sections  Section[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+// A Section is a rectangular region of a bed's 4x4 grid of one-foot cells.
+// row/col are the zero-based coordinates of the section's top-left cell;
+// width/height are in feet. Sections in a bed always tile the 4x4 grid
+// with no gaps or overlaps.
+model Section {
+  id          String    @id @default(cuid())
+  bedId       String
+  bed         Bed       @relation(fields: [bedId], references: [id], onDelete: Cascade)
+  row         Int
+  col         Int
+  width       Int
+  height      Int
+  vegetableId String?
+  plantedDate DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([bedId])
+}
